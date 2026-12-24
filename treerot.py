@@ -2737,10 +2737,10 @@ class X11Tray:
                 if b.button == 1:
                     self.root.after(0, self.on_open)
                 elif b.button in (2, 3):
-                    if (b.x_root, b.y_root) != (b.x, b.y) and (b.x_root > 0 or b.y_root > 0):
+                    if not b.send_event and (b.x_root > 0 or b.y_root > 0):
                         px, py = b.x_root, b.y_root    # a real click: its real place
                     else:
-                        px, py = self._menu_spot()     # GNOME: only a spot inside the icon
+                        px, py = self._menu_spot()     # relayed by GNOME: no real place
                     self.root.after(0, lambda px=px, py=py: self.on_menu(px, py))
             elif kind == 22 and ev.configure.window == self.wid:    # ConfigureNotify
                 self._fit(ev.configure.width, ev.configure.height)
@@ -2770,20 +2770,17 @@ class X11Tray:
             return 0
 
     def _menu_spot(self):
-        """Where the icon's menu opens. A tray click carries no screen position (GNOME sends
-        the middle of the icon instead), so the menu opens just under the top bar: below the
-        pointer when the pointer is up there, else at the right end, where tray icons sit
-        (Tk keeps a menu on the screen, so "far right" lands it against the edge)."""
+        """Where the icon's menu opens when the tray only relays the click (GNOME). Its
+        position is then that of a hidden window GNOME keeps elsewhere, and the pointer is not
+        known either (it is over GNOME's top bar, not over a window of TreeRot's). So the menu
+        opens just under the top bar at its right end, where tray icons sit; Tk keeps a menu
+        on the screen, so "far right" lands it against the edge."""
         import tkinter as tk
-        top = self._top_bar_height()
         try:
-            px, py = self.root.winfo_pointerxy()
             width = self.root.winfo_screenwidth()
         except tk.TclError:
-            return 0, top
-        if top and 0 <= py <= top:
-            return px, top
-        return width, top
+            width = 0
+        return width, self._top_bar_height()
 
     def _fit(self, width, height):
         """The tray picks the icon's size: show the logo drawn for that size, whole."""

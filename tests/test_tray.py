@@ -217,17 +217,15 @@ class X11Icon(unittest.TestCase):
         t._pump()
         self.assertEqual(t.menus, [(1260, 900)])
 
-    def test_gnome_right_click_opens_the_menu_under_the_top_bar(self):
-        # GNOME sends only a spot inside the icon (root position = icon position)
-        click = self.event(5, button=3, x_root=8, y_root=8)
-        click.button.x = click.button.y = 8
-        t = self.tray(events=[click, self.event(5, button=3)])
+    def test_a_click_relayed_by_gnome_opens_the_menu_under_the_top_bar(self):
+        # GNOME relays the click (send_event set) with the place of a hidden window of its own
+        click = self.event(5, button=3, x_root=1261, y_root=16)
+        click.button.send_event = 1
+        t = self.tray(events=[click])
         t._top_bar_height = lambda: 64
         t.root.winfo_screenwidth = lambda: 3072
         t._pump()
-        self.assertEqual(t.menus, [(300, 64), (300, 64)])    # the pointer is in the top bar
-        t.root.winfo_pointerxy = lambda: (500, 900)          # not up there: the right end
-        self.assertEqual(t._menu_spot(), (3072, 64))
+        self.assertEqual(t.menus, [(3072, 64)])           # right end, just under the top bar
 
     def test_clicks_for_other_windows_are_ignored(self):
         t = self.tray(events=[self.event(5, window=9, button=1)])
